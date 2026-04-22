@@ -1,0 +1,57 @@
+Backup VMs using OADP
+Using the OADP infrastructure that you configured in a previous item, 
+- create backup named italy-pz-do-backup that contains the virtual machines and related object created in the ramtops namespace.
+- Sample files are available from http://utility.lab.example.com:8080/openshift4/images/backup
+
+NOTE: During evaluation the virtual machines in ramtops namespace will be deleted and then restored from the italy-pz-dc-backup  backup to ensure the backup is consistent.
+
+Answer:
+===========
+1) wget http://utility.lab.example.com:8080/openshift4/images/backup/backup.yaml
+
+vi backup.yaml
+--------------------
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+	name: italy-pz-do-backup
+	namespace: openshift-adp
+labels:
+	velero.io/storage-location: oadp-dpa-1
+spec:
+	includedNamespaces:
+		- ramtops
+	storageLocation: oadp-dpa-1
+	snapshotVolumes: true
+-----------------------------------------
+oc apply -f backup.yaml
+
+
+
+2) Delete Entire project called ramtops:
+oc delete project my-project
+
+### wait untill entire project is deleted.
+
+
+3) wget http://utility.lab.example.com:8080/openshift4/images/backup/restore.yaml
+
+vi restore.yaml
+-------------------
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: restore
+  namespace: openshift-adp
+spec:
+  backupName: italy-pz-do-backup
+  restorePVs: true
+-------------------
+
+### Restore ramtops project from the backup named "italy-pz-do-backup"
+oc apply -f restore.yaml
+
+### Now Check if entire project is restored.
+
+
+############################################################
